@@ -36,6 +36,7 @@ const PADRAO = {
     { nome: 'Limpeza de motor', valor: 0 },
     { nome: 'Cristalização de vidros', valor: 0 }
   ],
+  contatos: [],
   catSaida: ['Produtos', 'Aluguel', 'Energia', 'Água', 'Internet', 'Funcionário', 'Equipamento', 'Marketing', 'Combustível', 'Retirada', 'Outros']
 };
 
@@ -48,13 +49,12 @@ const z = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
 const deISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const hoje = () => iso(new Date());
-const addDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const segunda = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 const ordem = (a, b) => (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99'));
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const dataLonga = d => cap(d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
 const diaCurto = s => { const d = deISO(s); return `${DS[d.getDay()]}, ${z(d.getDate())}/${z(d.getMonth() + 1)}`; };
 const dataBR = s => s.split('-').reverse().join('/');
+const waNum = t => { const n = String(t || '').replace(/\D/g, ''); return n.length <= 11 ? '55' + n : n; };
 const nomeMes = m => deISO(m + '-01').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 
 function num(s) {
@@ -83,9 +83,8 @@ let db = carregar();
 
 const ui = {
   view: sessionStorage.getItem('dm-view') || 'inicio',
-  semana: segunda(new Date()),
+  agMes: hoje().slice(0, 7),
   dia: hoje(),
-  modo: 'dia',
   mes: hoje().slice(0, 7),
   filtro: 'todos'
 };
@@ -172,58 +171,50 @@ function vInicio() {
       <button data-acao="nova-sai">${ic.down}Lançar gasto</button>
     </div>
     <h2 class="titulo">Hoje <button data-acao="ir" data-view="agenda">Ver agenda</button></h2>
-    ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>` : vazio('Nenhum carro agendado para hoje.', 'novo-ag', 'Agendar')}
+    ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>
+      <button class="btn zap cheio" style="margin-top:10px" data-acao="enviar-dia" data-dia="${hoje()}">${ic.zap} Enviar agenda de hoje</button>` : vazio('Nenhum carro agendado para hoje.', 'novo-ag', 'Agendar')}
     ${prox.length ? `<h2 class="titulo">Próximos</h2><div class="lista">${prox.map(a => cardAg(a, true)).join('')}</div>` : ''}
   `;
 }
 
 function vAgenda() {
-  const dias = [...Array(7)].map((_, i) => addDias(ui.semana, i));
-  const ini = iso(dias[0]), fim = iso(dias[6]);
-  const sem = db.agendamentos.filter(a => a.data >= ini && a.data <= fim && a.status !== 'cancelado');
-  const previsto = sem.reduce((s, a) => s + a.valor, 0);
-  const feito = sem.filter(a => a.status === 'concluido').reduce((s, a) => s + a.valor, 0);
-  const titulo = `${dias[0].getDate()} ${dias[0].toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')} – ${dias[6].getDate()} ${dias[6].toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}`;
-  const nestaSemana = hoje() >= ini && hoje() <= fim;
+  const [y, m] = ui.agMes.split('-').map(Number);
+  const qtdDias = new Date(y, m, 0).getDate();
+  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const doMesAg = db.agendamentos.filter(a => a.data.startsWith(ui.agMes) && a.status !== 'cancelado');
+  const previsto = doMesAg.reduce((s, a) => s + a.valor, 0);
+  const feito = doMesAg.filter(a => a.status === 'concluido').reduce((s, a) => s + a.valor, 0);
 
-  const chips = dias.map(d => {
-    const k = iso(d);
-    const n = sem.filter(a => a.data === k).length;
-    return `<button class="dia ${k === ui.dia ? 'sel' : ''} ${k === hoje() ? 'hoje' : ''}" data-acao="dia" data-dia="${k}">
-      <span>${DS[d.getDay()]}</span><strong>${d.getDate()}</strong><i>${n ? n + (n > 1 ? ' carros' : ' carro') : ''}</i></button>`;
-  }).join('');
-
-  let corpo;
-  if (ui.modo === 'dia') {
-    const lista = doDia(ui.dia);
-    corpo = `<h2 class="titulo">${dataLonga(deISO(ui.dia))}</h2>
-      ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>` : vazio('Dia livre. Nenhum agendamento.', 'novo-ag', 'Agendar neste dia', `data-dia="${ui.dia}"`)}`;
-  } else {
-    corpo = dias.map(d => {
-      const k = iso(d);
-      const lista = doDia(k);
-      const tot = lista.filter(a => a.status !== 'cancelado').reduce((s, a) => s + a.valor, 0);
-      return `<div class="dia-bloco">
-        <h3 class="${k === hoje() ? 'hoje' : ''}">${cap(d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' }))}<small>${lista.length ? brl(tot) : ''}</small></h3>
-        ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>` : `<button class="livre" data-acao="novo-ag" data-dia="${k}">Livre <b>+ Agendar</b></button>`}
-      </div>`;
-    }).join('');
+  let celulas = '<span class="cal-vazio"></span>'.repeat(offset);
+  for (let d = 1; d <= qtdDias; d++) {
+    const k = `${ui.agMes}-${z(d)}`;
+    const ags = doMesAg.filter(a => a.data === k);
+    const pend = ags.some(a => a.status === 'agendado');
+    celulas += `<button class="cal-dia ${k === ui.dia ? 'sel' : ''} ${k === hoje() ? 'hoje' : ''} ${k < hoje() ? 'passado' : ''}" data-acao="dia" data-dia="${k}">
+      <strong>${d}</strong>${ags.length ? `<i class="${pend ? 'pend' : 'ok'}">${ags.length}</i>` : ''}</button>`;
   }
+
+  const lista = ui.dia.startsWith(ui.agMes) ? doDia(ui.dia) : [];
+  const corpo = ui.dia.startsWith(ui.agMes)
+    ? `<h2 class="titulo">${dataLonga(deISO(ui.dia))}</h2>
+      ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>
+        <button class="btn zap cheio" style="margin-top:10px" data-acao="enviar-dia" data-dia="${ui.dia}">${ic.zap} Enviar agenda do dia</button>` : vazio('Dia livre. Nenhum agendamento.', 'novo-ag', 'Agendar neste dia', `data-dia="${ui.dia}"`)}`
+    : '';
 
   return `
     <div class="nav-periodo">
-      <button class="seta" data-acao="semana" data-n="-1" aria-label="Semana anterior">${ic.esq}</button>
-      <strong>${titulo}</strong>
-      <button class="seta" data-acao="semana" data-n="1" aria-label="Próxima semana">${ic.dir}</button>
+      <button class="seta" data-acao="agmes" data-n="-1" aria-label="Mês anterior">${ic.esq}</button>
+      <strong>${cap(nomeMes(ui.agMes))}</strong>
+      <button class="seta" data-acao="agmes" data-n="1" aria-label="Próximo mês">${ic.dir}</button>
     </div>
-    ${nestaSemana ? '' : '<button class="link-hoje" data-acao="semana-hoje">Voltar para esta semana</button>'}
-    <div class="dias">${chips}</div>
-    <div class="seg">
-      <button class="${ui.modo === 'dia' ? 'ativo' : ''}" data-acao="modo" data-modo="dia">Dia</button>
-      <button class="${ui.modo === 'semana' ? 'ativo' : ''}" data-acao="modo" data-modo="semana">Semana toda</button>
+    ${ui.agMes === hoje().slice(0, 7) ? '' : '<button class="link-hoje" data-acao="agmes-hoje">Voltar para hoje</button>'}
+    <div class="cal">
+      <div class="cal-sem">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(d => `<span>${d}</span>`).join('')}</div>
+      <div class="cal-grade">${celulas}</div>
+      <div class="cal-leg"><span><i class="pend"></i>Com serviço a fazer</span><span><i class="ok"></i>Tudo concluído</span></div>
     </div>
-    <div class="resumo">
-      <div><span>Carros na semana</span><strong>${sem.length}</strong></div>
+    <div class="resumo" style="margin-top:10px">
+      <div><span>Carros no mês</span><strong>${doMesAg.length}</strong></div>
       <div><span>Previsto</span><strong>${brl(previsto)}</strong></div>
       <div><span>Já feito</span><strong style="color:var(--verde)">${brl(feito)}</strong></div>
     </div>
@@ -333,6 +324,18 @@ function vAjustes() {
         </div>
       </div>`).join('') : '<p>Nenhum gasto fixo cadastrado.</p>'}
     </div>
+
+    <h2 class="titulo">Contatos para envio <button data-acao="novo-contato">+ Adicionar</button></h2>
+    <div class="painel">
+      ${db.contatos.length ? db.contatos.map((c, i) => `<div class="painel-item">
+        <div><strong>${esc(c.nome)}</strong><span>${esc(c.telefone)}</span></div>
+        <div style="flex-direction:row">
+          <button class="icone-btn" data-acao="editar-contato" data-i="${i}" aria-label="Editar">${ic.edit}</button>
+          <button class="icone-btn" data-acao="excluir-contato" data-i="${i}" aria-label="Excluir">${ic.lixo}</button>
+        </div>
+      </div>`).join('') : '<p>Nenhum contato salvo.</p>'}
+    </div>
+    <p class="dica">Pessoas que recebem a agenda do dia pelo WhatsApp, como funcionários ou sócio.</p>
 
     <h2 class="titulo">Backup</h2>
     <div class="painel">
@@ -455,7 +458,7 @@ function formAg(a, dataPadrao) {
     salvar();
     fechar();
     ui.dia = novo.data;
-    ui.semana = segunda(deISO(novo.data));
+    ui.agMes = novo.data.slice(0, 7);
     render();
     toast(n ? 'Agendado' : 'Alterações salvas');
   });
@@ -599,6 +602,95 @@ function formServ(i) {
   });
 }
 
+function textoDia(d, comValor) {
+  const lista = doDia(d).filter(a => a.status !== 'cancelado');
+  const total = lista.reduce((s, a) => s + a.valor, 0);
+  const linhas = ['*Agenda DM Estética Automotiva*', `*${dataLonga(deISO(d))}*`, ''];
+  lista.forEach(a => {
+    linhas.push(`*${a.hora || 'Sem horário'}* - ${a.cliente}`);
+    if (a.veiculo) linhas.push(`Veículo: ${a.veiculo}`);
+    linhas.push(`Serviço: ${a.servico}${comValor ? ' - ' + brl(a.valor) : ''}`);
+    if (a.obs) linhas.push(`Obs: ${a.obs}`);
+    if (a.status === 'concluido') linhas.push('_Concluído_');
+    linhas.push('');
+  });
+  linhas.push(`Total: ${lista.length} ${lista.length === 1 ? 'carro' : 'carros'}${comValor ? ' - ' + brl(total) : ''}`);
+  return linhas.join('\n');
+}
+
+function formEnviar(d) {
+  const qtd = doDia(d).filter(a => a.status !== 'cancelado').length;
+  if (!qtd) { toast('Nenhum agendamento neste dia'); return; }
+  const cs = db.contatos;
+  abrir(`${cab('Enviar agenda do dia')}
+    <form class="form" id="f-env">
+      <p class="aviso" style="margin:0">${dataLonga(deISO(d))} · ${qtd} ${qtd === 1 ? 'carro' : 'carros'}</p>
+      <div class="campo"><label>Enviar para</label>
+        <div class="contatos-pick">
+          ${cs.map((c, i) => `<label><input type="radio" name="dest" value="${i}" ${i === 0 ? 'checked' : ''}><span><strong>${esc(c.nome)}</strong><small>${esc(c.telefone)}</small></span></label>`).join('')}
+          <label><input type="radio" name="dest" value="novo" ${cs.length ? '' : 'checked'}><span><strong>Outra pessoa</strong><small>Digitar o número</small></span></label>
+        </div>
+      </div>
+      <div class="form" id="novo-dest" ${cs.length ? 'hidden' : ''}>
+        <div class="linha2">
+          <div class="campo"><label>Nome</label><input name="nome" placeholder="Ex: João"></div>
+          <div class="campo"><label>WhatsApp</label><input name="telefone" type="tel" inputmode="tel" placeholder="(84) 9 0000-0000"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="salvar" checked><span>Salvar contato para as próximas vezes</span></label>
+      </div>
+      <label class="check"><input type="checkbox" name="valores" checked><span>Incluir valores dos serviços</span></label>
+      <div class="campo"><label>Prévia da mensagem</label><pre class="previa" id="previa"></pre></div>
+      <button class="btn zap cheio" type="submit">${ic.zap} Enviar pelo WhatsApp</button>
+    </form>`);
+
+  const f = $('#f-env');
+  const atualizar = () => {
+    $('#novo-dest').hidden = f.dest.value !== 'novo';
+    $('#previa').textContent = textoDia(d, f.valores.checked);
+  };
+  f.addEventListener('change', atualizar);
+  atualizar();
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    let tel;
+    if (f.dest.value === 'novo') {
+      const nome = f.nome.value.trim();
+      tel = f.telefone.value.trim();
+      if (tel.replace(/\D/g, '').length < 10) { toast('Digite o WhatsApp com DDD'); return; }
+      if (f.salvar.checked && !db.contatos.some(c => waNum(c.telefone) === waNum(tel))) {
+        db.contatos.push({ nome: nome || tel, telefone: tel });
+        salvar();
+      }
+    } else {
+      tel = db.contatos[Number(f.dest.value)].telefone;
+    }
+    window.open(`https://wa.me/${waNum(tel)}?text=${encodeURIComponent(textoDia(d, f.valores.checked))}`, '_blank');
+    fechar();
+    render();
+  });
+}
+
+function formContato(i) {
+  const c = i != null ? db.contatos[i] : { nome: '', telefone: '' };
+  abrir(`${cab(i != null ? 'Editar contato' : 'Novo contato')}
+    <form class="form" id="f-cont">
+      <div class="campo"><label>Nome</label><input name="nome" value="${esc(c.nome)}" placeholder="Ex: João" required></div>
+      <div class="campo"><label>WhatsApp</label><input name="telefone" type="tel" inputmode="tel" value="${esc(c.telefone)}" placeholder="(84) 9 0000-0000" required></div>
+      <button class="btn prim cheio" type="submit">${ic.check} Salvar</button>
+    </form>`);
+  const f = $('#f-cont');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (f.telefone.value.replace(/\D/g, '').length < 10) { toast('Digite o WhatsApp com DDD'); return; }
+    const novo = { nome: f.nome.value.trim(), telefone: f.telefone.value.trim() };
+    if (i != null) db.contatos[i] = novo; else db.contatos.push(novo);
+    salvar();
+    fechar();
+    render();
+    toast('Contato salvo');
+  });
+}
+
 function baixar(nome, conteudo, tipo) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
   const a = document.createElement('a');
@@ -656,22 +748,20 @@ const acoes = {
   },
   zap: el => {
     const a = db.agendamentos.find(x => x.id === el.dataset.id);
-    let tel = (a.telefone || '').replace(/\D/g, '');
-    if (tel.length <= 11) tel = '55' + tel;
+    const tel = waNum(a.telefone);
     const msg = a.status === 'concluido'
       ? `Olá, ${a.cliente}! Seu ${a.veiculo || 'veículo'} está pronto aqui na DM Estética Automotiva.`
       : `Olá, ${a.cliente}! Aqui é da DM Estética Automotiva. Confirmando seu horário ${diaCurto(a.data).toLowerCase()}${a.hora ? ' às ' + a.hora : ''} para ${a.servico}.`;
     window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
   },
-  dia: el => { ui.dia = el.dataset.dia; ui.modo = 'dia'; render(); },
-  modo: el => { ui.modo = el.dataset.modo; render(); },
-  semana: el => {
-    ui.semana = addDias(ui.semana, 7 * Number(el.dataset.n));
-    const ini = iso(ui.semana), fim = iso(addDias(ui.semana, 6));
-    ui.dia = hoje() >= ini && hoje() <= fim ? hoje() : ini;
+  dia: el => { ui.dia = el.dataset.dia; render(); const t = document.querySelector('#main .titulo'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  agmes: el => {
+    const [y, m] = ui.agMes.split('-').map(Number);
+    ui.agMes = iso(new Date(y, m - 1 + Number(el.dataset.n), 1)).slice(0, 7);
+    ui.dia = ui.agMes === hoje().slice(0, 7) ? hoje() : ui.agMes + '-01';
     render();
   },
-  'semana-hoje': () => { ui.semana = segunda(new Date()); ui.dia = hoje(); render(); },
+  'agmes-hoje': () => { ui.agMes = hoje().slice(0, 7); ui.dia = hoje(); render(); },
   mes: el => {
     const [y, m] = ui.mes.split('-').map(Number);
     ui.mes = iso(new Date(y, m - 1 + Number(el.dataset.n), 1)).slice(0, 7);
@@ -701,6 +791,14 @@ const acoes = {
     salvar(); render();
   },
   'lancar-fixo': el => lancarFixo(el.dataset.id),
+  'enviar-dia': el => formEnviar(el.dataset.dia),
+  'novo-contato': () => formContato(),
+  'editar-contato': el => formContato(Number(el.dataset.i)),
+  'excluir-contato': el => {
+    if (!confirm('Remover este contato?')) return;
+    db.contatos.splice(Number(el.dataset.i), 1);
+    salvar(); render();
+  },
   'novo-serv': () => formServ(),
   'editar-serv': el => formServ(Number(el.dataset.i)),
   'excluir-serv': el => {

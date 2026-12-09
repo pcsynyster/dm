@@ -158,6 +158,25 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .resumo span { font-size: 11px; color: var(--sub); display: block; }
 .resumo strong { font-size: 15px; font-variant-numeric: tabular-nums; }
 
+.cal { background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px; }
+.cal-sem, .cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-sem span { text-align: center; font-size: 11px; font-weight: 700; color: var(--sub); text-transform: uppercase; padding: 4px 0 8px; }
+.cal-dia { aspect-ratio: 1 / 1.05; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; background: var(--card-2); border: 1px solid transparent; }
+.cal-dia strong { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cal-dia i { font-style: normal; font-size: 10px; font-weight: 800; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; }
+.cal-dia i.pend { background: var(--ambar); color: #1a1205; }
+.cal-dia i.ok { background: var(--verde); color: #06140c; }
+.cal-dia.passado strong { color: #6f6f78; }
+.cal-dia.hoje { border-color: var(--red); }
+.cal-dia.hoje strong { color: var(--red); }
+.cal-dia.sel { background: var(--red); border-color: var(--red); }
+.cal-dia.sel strong { color: #fff; }
+.cal-dia:active { transform: scale(.94); }
+.cal-leg { display: flex; justify-content: center; gap: 16px; font-size: 11px; color: var(--sub); padding: 10px 0 2px; }
+.cal-leg span { display: flex; align-items: center; gap: 6px; }
+.cal-leg i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.cal-leg i.pend { background: var(--ambar); }
+.cal-leg i.ok { background: var(--verde); }
 .dia-bloco { margin-top: 16px; }
 .dia-bloco h3 { font-size: 14px; font-weight: 700; margin: 0 4px 8px; display: flex; justify-content: space-between; align-items: center; }
 .dia-bloco h3 small { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: none; }
@@ -279,6 +298,17 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .status-pick span { display: block; text-align: center; padding: 10px 4px; border-radius: 11px; border: 1px solid var(--borda); background: var(--card); font-size: 13px; font-weight: 650; color: var(--sub); }
 .status-pick input:checked + span { color: var(--txt); border-color: var(--txt); }
 .status-pick input[value="concluido"]:checked + span { color: var(--verde); border-color: var(--verde); }
+.form[hidden] { display: none; }
+.contatos-pick { display: flex; flex-direction: column; gap: 6px; }
+.contatos-pick label { cursor: pointer; }
+.contatos-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.contatos-pick span { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--card); }
+.contatos-pick strong { font-size: 15px; }
+.contatos-pick small { font-size: 13px; color: var(--sub); }
+.contatos-pick input:checked + span { border-color: #1f9e57; background: rgba(31,158,87,.12); }
+.check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: #1f9e57; flex-shrink: 0; }
+.previa { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.5; color: #d5d5da; background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 12px; max-height: 220px; overflow-y: auto; }
 .aviso { font-size: 12px; color: var(--sub); margin-top: -4px; }
 
 .detalhe { background: var(--card); border: 1px solid var(--borda); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
