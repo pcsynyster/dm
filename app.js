@@ -106,7 +106,7 @@ function sincronizar(a) {
       data: a.data,
       tipo: 'entrada',
       categoria: 'Serviço',
-      descricao: [a.servico, a.veiculo && `${a.veiculo}${a.placa ? ' ' + a.placa : ''}`].filter(Boolean).join(' · '),
+      descricao: [a.servico, a.veiculo].filter(Boolean).join(' · '),
       cliente: a.cliente,
       valor: a.valor,
       pagamento: a.pagamento,
@@ -131,7 +131,7 @@ function cardAg(a, comData) {
     <div class="ag-hora"><strong>${esc(a.hora || '--:--')}</strong>${comData ? `<small>${diaCurto(a.data)}</small>` : ''}</div>
     <div class="ag-info">
       <strong>${esc(a.cliente || 'Cliente')}</strong>
-      <span>${esc(a.veiculo || 'Veículo não informado')}${a.placa ? ' · ' + esc(a.placa) : ''}</span>
+      <span>${esc(a.veiculo || 'Veículo não informado')}</span>
       <span class="serv">${esc(a.servico || '')}</span>
     </div>
     <div class="ag-dir"><strong>${brl(a.valor)}</strong><span class="badge">${ROT[a.status]}</span></div>
@@ -396,7 +396,7 @@ function clientes() {
 
 function formAg(a, dataPadrao) {
   const n = !a;
-  a = a || { data: dataPadrao || ui.dia || hoje(), hora: '', cliente: '', telefone: '', veiculo: '', placa: '', servico: '', valor: 0, pagamento: 'Pix', status: 'agendado', obs: '' };
+  a = a || { data: dataPadrao || ui.dia || hoje(), hora: '', cliente: '', telefone: '', veiculo: '', servico: '', valor: 0, pagamento: 'Pix', status: 'agendado', obs: '' };
   abrir(`${cab(n ? 'Novo agendamento' : 'Editar agendamento')}
     <form class="form" id="f-ag">
       <div class="linha2">
@@ -405,10 +405,7 @@ function formAg(a, dataPadrao) {
       </div>
       <div class="campo"><label>Cliente</label><input name="cliente" list="dl-cli" value="${esc(a.cliente)}" placeholder="Nome do cliente" autocomplete="off" required></div>
       <div class="campo"><label>WhatsApp</label><input name="telefone" type="tel" inputmode="tel" value="${esc(a.telefone)}" placeholder="(84) 9 0000-0000"></div>
-      <div class="linha2">
-        <div class="campo"><label>Veículo</label><input name="veiculo" value="${esc(a.veiculo)}" placeholder="Ex: Onix prata"></div>
-        <div class="campo"><label>Placa</label><input name="placa" value="${esc(a.placa)}" placeholder="ABC1D23" style="text-transform:uppercase"></div>
-      </div>
+      <div class="campo"><label>Veículo</label><input name="veiculo" value="${esc(a.veiculo)}" placeholder="Ex: Onix prata"></div>
       <div class="campo"><label>Serviço</label><input name="servico" list="dl-serv" value="${esc(a.servico)}" placeholder="Qual serviço" autocomplete="off" required></div>
       <div class="linha2">
         <div class="campo"><label>Valor</label><div class="valor-in"><span>R$</span><input name="valor" inputmode="decimal" value="${fmtNum(a.valor)}" placeholder="0,00"></div></div>
@@ -430,7 +427,6 @@ function formAg(a, dataPadrao) {
     if (!c) return;
     if (!f.telefone.value) f.telefone.value = c.telefone || '';
     if (!f.veiculo.value) f.veiculo.value = c.veiculo || '';
-    if (!f.placa.value) f.placa.value = c.placa || '';
   });
   f.servico.addEventListener('change', () => {
     const s = db.servicos.find(x => x.nome.toLowerCase() === f.servico.value.trim().toLowerCase());
@@ -447,7 +443,6 @@ function formAg(a, dataPadrao) {
       cliente: d.cliente.trim(),
       telefone: d.telefone.trim(),
       veiculo: d.veiculo.trim(),
-      placa: d.placa.trim().toUpperCase(),
       servico: d.servico.trim(),
       valor: num(d.valor),
       pagamento: d.pagamento,
@@ -473,7 +468,7 @@ function verAg(id) {
   abrir(`${cab(esc(a.cliente || 'Agendamento'))}
     <div class="detalhe">
       <div><span>Quando</span><b>${diaCurto(a.data)}${a.hora ? ' às ' + esc(a.hora) : ''}</b></div>
-      <div><span>Veículo</span><b>${esc(a.veiculo || '-')}${a.placa ? ' · ' + esc(a.placa) : ''}</b></div>
+      <div><span>Veículo</span><b>${esc(a.veiculo || '-')}</b></div>
       <div><span>Serviço</span><b>${esc(a.servico || '-')}</b></div>
       <div class="grande"><span>Valor</span><b>${brl(a.valor)}</b></div>
       <div><span>Pagamento</span><b>${esc(a.pagamento)}</b></div>

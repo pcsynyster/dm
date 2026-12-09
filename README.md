@@ -2,7 +2,7 @@
 
 Agenda semanal e controle de caixa da DM Estética Automotiva.
 
-- Agenda por dia e por semana, com cliente, veículo, placa, serviço, valor e observação
+- Agenda por dia e por semana, com cliente, veículo, serviço, valor e observação
 - Serviço concluído entra automaticamente no caixa
 - Planilha mensal de entradas e saídas, com exportação em CSV
 - Gastos fixos mensais (aluguel, energia, água...)
