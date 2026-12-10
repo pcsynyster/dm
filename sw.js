@@ -1,4 +1,4 @@
-const CACHE = 'dm-gestao-v3';
+const CACHE = 'dm-gestao-v4';
 const ARQUIVOS = [
   './',
   'index.html',

@@ -187,6 +187,10 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .fixos { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--borda); border-radius: 16px; overflow: hidden; }
 .fixo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--borda); }
 .fixo:first-child { border-top: 0; }
+.fixo-info { display: flex; flex-direction: column; min-width: 0; text-align: left; flex: 1; }
+.fixo-info strong { font-size: 14px; }
+.fixo-info span { font-size: 12px; color: var(--sub); }
+.fixo-info u { color: var(--red); text-decoration: none; font-weight: 600; }
 .fixo div { display: flex; flex-direction: column; min-width: 0; }
 .fixo div strong { font-size: 14px; }
 .fixo div span { font-size: 12px; color: var(--sub); }

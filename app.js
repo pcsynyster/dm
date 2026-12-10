@@ -232,8 +232,8 @@ function vFinanceiro() {
   const fixos = db.fixos.map(f => {
     const l = lista.find(x => x.fixoId === f.id);
     return `<div class="fixo">
-      <div><strong>${esc(f.descricao)}</strong><span>Vence dia ${f.dia} · ${esc(f.categoria)}</span></div>
-      <div class="lado"><b>${brl(f.valor)}</b>${l ? '<span class="badge ok">Lançado</span>' : `<button class="btn prim peq" data-acao="lancar-fixo" data-id="${f.id}">Lançar</button>`}</div>
+      <button class="fixo-info" data-acao="editar-fixo" data-id="${f.id}"><strong>${esc(f.descricao)}</strong><span>Vence dia ${f.dia} · ${esc(f.categoria)} · <u>Editar</u></span></button>
+      <div class="lado"><b>${brl(f.valor)}</b>${l ? `<button class="badge ok" data-acao="ver-lanc" data-id="${l.id}">Lançado</button>` : `<button class="btn prim peq" data-acao="lancar-fixo" data-id="${f.id}">Lançar</button>`}</div>
     </div>`;
   }).join('');
 
@@ -548,6 +548,7 @@ function formLanc(l, tipo) {
 function formFixo(f) {
   const n = !f;
   f = f || { descricao: '', categoria: 'Aluguel', valor: 0, dia: 5 };
+  const lancado = !n && db.lancamentos.find(l => l.fixoId === f.id && l.data.startsWith(ui.mes));
   abrir(`${cab(n ? 'Novo gasto fixo' : 'Editar gasto fixo')}
     <form class="form" id="f-fixo">
       <div class="campo"><label>Descrição</label><input name="descricao" value="${esc(f.descricao)}" placeholder="Ex: Aluguel do box" required></div>
@@ -556,7 +557,9 @@ function formFixo(f) {
         <div class="campo"><label>Categoria</label><select name="categoria">${opts(db.catSaida, f.categoria)}</select></div>
         <div class="campo"><label>Dia do vencimento</label><input name="dia" type="number" inputmode="numeric" min="1" max="31" value="${f.dia}" required></div>
       </div>
+      ${lancado ? `<label class="check"><input type="checkbox" name="atualizar" checked><span>Atualizar também o lançamento de ${nomeMes(ui.mes)}</span></label>` : ''}
       <button class="btn prim cheio" type="submit">${ic.check} Salvar</button>
+      ${n ? '' : `<button class="btn perigo cheio" type="button" data-acao="excluir-fixo" data-id="${f.id}">${ic.lixo} Excluir gasto fixo</button>`}
     </form>`);
   const fm = $('#f-fixo');
   fm.addEventListener('submit', e => {
@@ -565,6 +568,9 @@ function formFixo(f) {
     const novo = { ...f, id: f.id || uid(), descricao: d.descricao.trim(), valor: num(d.valor), categoria: d.categoria, dia: Math.min(31, Math.max(1, parseInt(d.dia) || 1)) };
     const i = db.fixos.findIndex(x => x.id === novo.id);
     if (i >= 0) db.fixos[i] = novo; else db.fixos.push(novo);
+    if (lancado && fm.atualizar && fm.atualizar.checked) {
+      Object.assign(lancado, { descricao: novo.descricao, valor: novo.valor, categoria: novo.categoria });
+    }
     salvar();
     fechar();
     render();
@@ -788,7 +794,7 @@ const acoes = {
   'excluir-fixo': el => {
     if (!confirm('Excluir este gasto fixo? O que já foi lançado continua no caixa.')) return;
     db.fixos = db.fixos.filter(f => f.id !== el.dataset.id);
-    salvar(); render();
+    salvar(); fechar(); render(); toast('Gasto fixo excluído');
   },
   'lancar-fixo': el => lancarFixo(el.dataset.id),
   'enviar-dia': el => formEnviar(el.dataset.dia),
