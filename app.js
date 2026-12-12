@@ -198,7 +198,12 @@ function vAgenda() {
   const corpo = ui.dia.startsWith(ui.agMes)
     ? `<h2 class="titulo">${dataLonga(deISO(ui.dia))}</h2>
       ${lista.length ? `<div class="lista">${lista.map(a => cardAg(a)).join('')}</div>
-        <button class="btn zap cheio" style="margin-top:10px" data-acao="enviar-dia" data-dia="${ui.dia}">${ic.zap} Enviar agenda do dia</button>` : vazio('Dia livre. Nenhum agendamento.', 'novo-ag', 'Agendar neste dia', `data-dia="${ui.dia}"`)}`
+        <div class="acoes-linha">
+          <button class="btn" data-acao="novo-ag" data-dia="${ui.dia}">${ic.mais} ${ui.dia < hoje() ? 'Lançar serviço' : 'Agendar'}</button>
+          <button class="btn zap" data-acao="enviar-dia" data-dia="${ui.dia}">${ic.zap} Enviar dia</button>
+        </div>` : ui.dia < hoje()
+        ? vazio('Nenhum serviço registrado neste dia.', 'novo-ag', 'Lançar serviço feito', `data-dia="${ui.dia}"`)
+        : vazio('Dia livre. Nenhum agendamento.', 'novo-ag', 'Agendar neste dia', `data-dia="${ui.dia}"`)}`
     : '';
 
   return `
@@ -399,8 +404,10 @@ function clientes() {
 
 function formAg(a, dataPadrao) {
   const n = !a;
-  a = a || { data: dataPadrao || ui.dia || hoje(), hora: '', cliente: '', telefone: '', veiculo: '', servico: '', valor: 0, pagamento: 'Pix', status: 'agendado', obs: '' };
-  abrir(`${cab(n ? 'Novo agendamento' : 'Editar agendamento')}
+  const dataIni = dataPadrao || ui.dia || hoje();
+  const passado = n && dataIni < hoje();
+  a = a || { data: dataIni, hora: '', cliente: '', telefone: '', veiculo: '', servico: '', valor: 0, pagamento: 'Pix', status: passado ? 'concluido' : 'agendado', obs: '' };
+  abrir(`${cab(n ? (passado ? 'Lançar serviço feito' : 'Novo agendamento') : 'Editar agendamento')}
     <form class="form" id="f-ag">
       <div class="linha2">
         <div class="campo"><label>Dia</label><input type="date" name="data" value="${a.data}" required></div>
@@ -419,7 +426,7 @@ function formAg(a, dataPadrao) {
       </div>
       <p class="aviso">Ao marcar como Concluído, o valor entra no caixa automaticamente.</p>
       <div class="campo"><label>Observação</label><textarea name="obs" placeholder="Algum detalhe do carro ou do serviço">${esc(a.obs)}</textarea></div>
-      <button class="btn prim cheio" type="submit">${ic.check} ${n ? 'Agendar' : 'Salvar alterações'}</button>
+      <button class="btn prim cheio" type="submit">${ic.check} <span id="txt-salvar">${n ? (passado ? 'Lançar serviço' : 'Agendar') : 'Salvar alterações'}</span></button>
     </form>
     <datalist id="dl-cli">${clientes().map(c => `<option value="${esc(c.cliente)}">`).join('')}</datalist>
     <datalist id="dl-serv">${db.servicos.map(s => `<option value="${esc(s.nome)}">`).join('')}</datalist>`);
@@ -431,6 +438,15 @@ function formAg(a, dataPadrao) {
     if (!f.telefone.value) f.telefone.value = c.telefone || '';
     if (!f.veiculo.value) f.veiculo.value = c.veiculo || '';
   });
+  if (n) {
+    let mexeuStatus = false;
+    f.querySelectorAll('[name=status]').forEach(r => r.addEventListener('change', () => { mexeuStatus = true; }));
+    f.data.addEventListener('change', () => {
+      const p = f.data.value && f.data.value < hoje();
+      if (!mexeuStatus) f.querySelector(`[name=status][value=${p ? 'concluido' : 'agendado'}]`).checked = true;
+      $('#txt-salvar').textContent = p ? 'Lançar serviço' : 'Agendar';
+    });
+  }
   f.servico.addEventListener('change', () => {
     const s = db.servicos.find(x => x.nome.toLowerCase() === f.servico.value.trim().toLowerCase());
     if (s && s.valor && !num(f.valor.value)) f.valor.value = fmtNum(s.valor);
@@ -460,7 +476,7 @@ function formAg(a, dataPadrao) {
     ui.dia = novo.data;
     ui.agMes = novo.data.slice(0, 7);
     render();
-    toast(n ? 'Agendado' : 'Alterações salvas');
+    toast(n ? (novo.status === 'concluido' ? 'Serviço lançado no caixa' : 'Agendado') : 'Alterações salvas');
   });
 }
 

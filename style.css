@@ -166,7 +166,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .cal-dia i { font-style: normal; font-size: 10px; font-weight: 800; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; }
 .cal-dia i.pend { background: var(--ambar); color: #1a1205; }
 .cal-dia i.ok { background: var(--verde); color: #06140c; }
-.cal-dia.passado strong { color: #6f6f78; }
+.cal-dia.passado strong { color: #b4b4bc; }
 .cal-dia.hoje { border-color: var(--red); }
 .cal-dia.hoje strong { color: var(--red); }
 .cal-dia.sel { background: var(--red); border-color: var(--red); }
